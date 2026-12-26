@@ -73,8 +73,8 @@ load_file::load_compilation_database(const std::string& path) noexcept
     auto cmd = db->getAllCompileCommands();
     std::unordered_set<std::string> seen_files;
     for (const clang::tooling::CompileCommand& c : cmd) {
-        // skip files not .c or .cpp
-        if (!c.Filename.ends_with(".cpp") && !c.Filename.ends_with(".c")) {
+        // skip files not .c
+        if (!c.Filename.ends_with(".c")) {
             continue;
         }
 
@@ -100,15 +100,15 @@ load_file::load_compilation_database(const std::string& path) noexcept
 // ==================================================================
 
 std::optional<std::string>
-load_file::cpp_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
+load_file::c_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
 {
     llvm::SmallString<128> path_to_file;
     std::error_code err;
 
     // ======================= Create the temp file ===========================
 
-    // File will be of form cppbouned-%%%%%%.ll
-    if (llvm::sys::fs::createTemporaryFile("cppbounded", "ll", path_to_file)) {
+    // File will be of form cbounded-%%%%%%.ll
+    if (llvm::sys::fs::createTemporaryFile("cbounded", "ll", path_to_file)) {
         return std::nullopt;
     }
 
@@ -147,7 +147,7 @@ load_file::cpp_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
             .Default(Act::Keep);
     };
 
-    std::vector<llvm::StringRef> flags = {"clang++"};
+    std::vector<llvm::StringRef> flags = {"clang"};
     const auto& in = entry.args;
     for (size_t i = 1; i < in.size(); ++i) {
         llvm::StringRef a = in[i];
@@ -215,7 +215,7 @@ load_file::cpp_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
 
     // Find clang path
     llvm::ErrorOr<std::string> clang_path =
-        llvm::sys::findProgramByName("clang++");
+        llvm::sys::findProgramByName("clang");
     if (!clang_path) {
         err = llvm::sys::fs::remove(path_to_file);
         return std::nullopt;

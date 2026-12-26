@@ -1,5 +1,5 @@
-#ifndef CPPBOUNDED_LOAD_FILE_H
-#define CPPBOUNDED_LOAD_FILE_H
+#ifndef CBOUNDED_LOAD_FILE_H
+#define CBOUNDED_LOAD_FILE_H
 
 #include <llvm/ADT/SmallString.h>
 #include <llvm/IR/LLVMContext.h>
@@ -33,7 +33,7 @@ std::optional<std::vector<CompileEntry>>
 load_compilation_database(const std::string& path) noexcept;
 
 /** From the CompileEntry, construct the llvm .ll file */
-std::optional<std::string> cpp_to_llvm_ir(const CompileEntry&) noexcept;
+std::optional<std::string> c_to_llvm_ir(const CompileEntry&) noexcept;
 
 /**
  * From the llvm ir file (.ll), load it into memory via llvm::Module.

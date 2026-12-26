@@ -1,5 +1,5 @@
-#ifndef CPPBOUNDED_PROGRAM_HPP
-#define CPPBOUNDED_PROGRAM_HPP
+#ifndef CBOUNDED_PROGRAM_HPP
+#define CBOUNDED_PROGRAM_HPP
 
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
@@ -8,7 +8,7 @@
 #include <string>
 
 /**
- * Represents a program's module, consists of all the cpp files of the program.
+ * Represents a program's module, consists of all the c files of the program.
  * This acts as a program's `ctx` and `module` holder, so ctx and module are
  * never seperated.
  *

@@ -32,7 +32,7 @@ Program::Program(const std::string& build_path)
     std::vector<std::unique_ptr<llvm::Module>> modules;
     for (const auto& compile_entry : compile_entries.value()) {
         std::optional<std::string> ll_path =
-            load_file::cpp_to_llvm_ir(compile_entry);
+            load_file::c_to_llvm_ir(compile_entry);
         if (!ll_path.has_value()) {
             return;
         }
