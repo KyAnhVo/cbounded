@@ -2,15 +2,16 @@
 
 #include <llvm/ADT/SCCIterator.h>
 #include <llvm/Analysis/CallGraph.h>
+#include <llvm/IR/Argument.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
+#include <llvm/IR/Type.h>
 #include <llvm/Support/FileSystem.h>
 #include <llvm/Support/raw_ostream.h>
 
 #include <memory>
 #include <optional>
-#include <ostream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -90,24 +91,45 @@ void Program::print_scc() const noexcept
         return;
     }
 
+    llvm::raw_ostream& out = llvm::outs();
     llvm::CallGraph call_graph(*this->module);
     unsigned index = 0;
 
     for (auto it = llvm::scc_begin(&call_graph); !it.isAtEnd(); ++it) {
-        const auto& scc = *it;
-        llvm::outs() << "SCC " << index++
-                     << (it.hasCycle() ? " (recursive)" : "") << ":\n";
-
-        for (llvm::CallGraphNode* node : scc) {
+        // Collect defined functions first, so we know which one is last
+        std::vector<llvm::Function*> fns;
+        for (llvm::CallGraphNode* node : *it) {
             llvm::Function* fn = node->getFunction();
-
-            if (!fn || fn->isDeclaration()) {
-                continue;
+            if (fn && !fn->isDeclaration()) {
+                fns.push_back(fn);
             }
-
-            llvm::outs() << "    " << fn->getName() << "()\n";
         }
+        if (fns.empty()) {
+            continue;
+        }
+
+        out << "SCC " << index++ << (it.hasCycle() ? " (recursive)" : "")
+            << "\n";
+
+        for (llvm::Function* fn : fns) {
+            const bool last_fn = fn == fns.back();
+
+            out << (last_fn ? "└── " : "├── ") << "fn " << fn->getName();
+            if (!fn->getReturnType()->isVoidTy()) {
+                out << " -> " << *fn->getReturnType();
+            }
+            out << "\n";
+
+            for (llvm::Argument& arg : fn->args()) {
+                const bool last_arg = arg.getArgNo() + 1 == fn->arg_size();
+
+                out << (last_fn ? "    " : "│   ")
+                    << (last_arg ? "└── " : "├── ") << arg.getName() << ": "
+                    << *arg.getType() << "\n";
+            }
+        }
+        out << "\n";
     }
 
-    llvm::outs().flush();
+    out.flush();
 }
