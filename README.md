@@ -24,6 +24,8 @@ to take context into consideration.
 
 **Note:** integer overflows are ignored for now for v0.1.
 
+### High level idea
+
 We consider each function to have its own precondition and postcondition.
 - **Precondition:** what the function needs from its caller to run safely
 - **Postcondition:** what the function changes, and what's guaranteed about
@@ -52,3 +54,18 @@ And the postcondition is:
 Now, we also set up the preconditions and postconditions for our stdlib functions
 that we want to analyze, and then raise an error when a call site violate a callee's
 precondition.
+
+### How to iterate
+
+Consider a graph `G = (V, E)` of function calls in program `P`, where 
+- `V := {f | f is a function in program P}`, and
+- `E := {(v1, v2) | v1 in V, v2 in V, v1 calls v2}`
+
+Each recursion gives us a SCC, and thus we define a `G' = (V', E')` as
+- `V' := {s | s is a maximal scc}`, and
+- `E' := {(s1, s2) | s1 and s2 in V, there exists f1 in s1 and f2 in s2 s.t. (f1, f2) in E}`
+
+Thus, the `G'` graph must be acyclic, and thus we can order it topologically and run
+precondition and postcondition analysis on the scc's in such order.
+
+As for the scc, we run a worklist algorithm until no pre/postcondition changes anymore.
