@@ -4,6 +4,41 @@ A tiny text template renderer split over several files, used as a realistic
 target for cbounded.
 **It contains buffer overflows on purpose. Do not use it for real work.**
 
+## Intended behavior
+
+minitmpl reads a text template, replaces its `{{ ... }}` tags and prints the
+result. For example, with `name = Ada` in the vars file, `Dear {{ name }},`
+becomes `Dear Ada,`.
+
+### Structs
+
+| Struct         | Role                                                         |
+|----------------|--------------------------------------------------------------|
+| `vars`         | linked list of `var` nodes, each a `key` and a heap `value`; the newest entry wins |
+| `strbuf`       | growable string that collects the output                     |
+| `template_ctx` | what every render call needs: the `vars` and the directory to load partials from |
+
+### Flow
+
+1. `main` reads the template with `read_file` and gets its directory with
+   `path_dir`. Without a `VARS` argument, `default_vars_path` builds the path
+   of `vars.conf`.
+2. `main` sets the built-in variable `generator` with `vars_set`, then
+   `vars_load` adds one variable per `key=value` line.
+3. `template_render` copies plain text to the `strbuf` and passes each tag to
+   `render_tag`, which picks one of:
+   - `render_variable`: looks the name up with `vars_get`, runs the value
+     through `filters_apply` if there is a filter, and appends it. An unknown
+     variable only prints a warning, through `report_missing`.
+   - `render_partial`: finds the file with `path_join`, reads it and calls
+     `template_render` on it with `depth + 1`. Nesting is limited to
+     `MAX_DEPTH`, so a template that includes itself ends with an error.
+4. `main` prints the `strbuf` only if everything succeeded. Any other error,
+   such as an unknown filter or an unclosed tag, prints a message and exits
+   with 1.
+
+## Usage
+
 ```
 minitmpl TEMPLATE [VARS]
 ```
