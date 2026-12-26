@@ -57,6 +57,8 @@ precondition.
 
 ### How to iterate
 
+#### Break into SCC's
+
 Consider a graph `G = (V, E)` of function calls in program `P`, where 
 - `V := {f | f is a function in program P}`, and
 - `E := {(v1, v2) | v1 in V, v2 in V, v1 calls v2}`
@@ -68,4 +70,19 @@ Each recursion gives us a SCC, and thus we define a `G' = (V', E')` as
 Thus, the `G'` graph must be acyclic, and thus we can order it topologically and run
 precondition and postcondition analysis on the scc's in such order.
 
-As for the scc, we run a worklist algorithm until no pre/postcondition changes anymore.
+#### SCC Worklist
+
+For each scc, we run a worklist algorithm until no pre/postcondition changes anymore. A problem
+with this is that, for symbolic static analysis, this may never stop:
+
+```c
+void repeat(char* dst, const char* src, unsigned n)
+{
+    if (n == 0) return;
+    strcat(dst, src);
+    repeat(dst, src, n - 1);
+}
+```
+
+Thus, we have to put a hard limit on how many iterations that our worklist runs. let that limit
+be `L`, then our stop condition is empty worklist or loop count exceeds `L`.
