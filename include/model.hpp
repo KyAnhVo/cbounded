@@ -16,7 +16,11 @@ enum class SymbolKind { Integer, Strlen, Capacity };
 /** e.g. n, strlen(src), capacity(dst) */
 struct Symbol {
     SymbolKind kind;
-    const llvm::Value* value;
+    const llvm::Value* value = nullptr;
+
+    /**
+     * To use with map (not unordered since hash is more annoying to write)
+     */
     auto operator<=>(const Symbol&) const = default;
 };
 
@@ -30,20 +34,25 @@ struct LinearExpr {
     std::int64_t constant = 0;
 
     /** checks if a LinearExpr is a constant */
-    bool is_constant() noexcept;
+    bool is_constant() const noexcept;
 
     /** Add two linear expressions together */
-    LinearExpr operator+(const LinearExpr&) noexcept;
+    LinearExpr operator+(const LinearExpr&) const noexcept;
 
     /** subtract two linear expressions from one another */
-    LinearExpr operator-(const LinearExpr&) noexcept;
+    LinearExpr operator-(const LinearExpr&) const noexcept;
 
     /** Multiply 2 linear expressions together, fail if neither is a constant */
-    std::optional<LinearExpr> operator*(const LinearExpr&) noexcept;
+    std::optional<LinearExpr> operator*(const LinearExpr&) const noexcept;
+
+    /** Scale the linear expression with a constant term */
+    LinearExpr operator*(const std::int64_t) const noexcept;
 
     /** Substitute each linear expr into its keyed symbol */
-    std::int64_t substitue(const std::map<Symbol, LinearExpr>&);
+    std::optional<LinearExpr>
+    substitue(const std::map<Symbol, LinearExpr>&) const noexcept;
 
+    /** Mostly for worklist checking */
     bool operator==(const LinearExpr&) const noexcept = default;
 };
 
@@ -52,13 +61,17 @@ struct LinearExpr {
  *
  * e.g. for strcpy(dst, src), the Requirement object created is
  * ```c
- * `Requirement {.needed: dst, .available: src};`
+ * Requirement req {
+ *  .needed: strlen(dst) + 1,
+ *  .available: capacity(dst)
+ * };
  * ```
  */
 struct Requirement {
     LinearExpr needed;
     LinearExpr available;
 
+    /** Mostly for worklist checking */
     bool operator==(const Requirement&) const noexcept = default;
 };
 
@@ -66,6 +79,7 @@ struct Precondition {
     bool unknown = false;
     std::vector<Requirement> requirements;
 
+    /** Mostly for worklist checking */
     bool operator==(const Precondition&) const noexcept = default;
 };
 
@@ -74,6 +88,7 @@ struct PtrFacts {
     std::optional<LinearExpr> strlen;
     std::optional<LinearExpr> capacity;
 
+    /** Mostly for worklist checking */
     bool operator==(const PtrFacts&) const noexcept = default;
 };
 
@@ -85,14 +100,16 @@ struct Postcondition {
     ReturnFacts ret;
     std::map<const llvm::Argument*, PtrFacts> args;
 
+    /** Mostly for worklist checking */
     bool operator==(const Postcondition&) const noexcept = default;
 };
 
 struct FunctionSummary {
-    const llvm::Function* fn;
+    const llvm::Function* fn = nullptr;
     Precondition pre;
     Postcondition post;
 
+    /** Mostly for worklist checking */
     bool operator==(const FunctionSummary&) const noexcept = default;
 };
 } // namespace model
