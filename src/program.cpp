@@ -112,7 +112,7 @@ void Program::print_scc() const noexcept
             << "\n";
 
         for (llvm::Function* fn : fns) {
-            const bool last_fn = fn == fns.back();
+            const bool last_fn = fn == fns.back(); // equivalent ptrs
 
             out << (last_fn ? "└── " : "├── ") << "fn " << fn->getName();
             if (!fn->getReturnType()->isVoidTy()) {
