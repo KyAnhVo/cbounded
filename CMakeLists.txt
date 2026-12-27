@@ -10,6 +10,7 @@ add_executable(cbounded
   src/main.cpp
   src/load_file.cpp
   src/program.cpp
+  src/model.cpp
 )
 target_include_directories(cbounded PRIVATE 
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -53,3 +54,22 @@ endif()
 
 # ================= CXX standards and stuffs ===================
 target_compile_features(cbounded PRIVATE cxx_std_23)
+
+# ==================== Exceptions & warnings ====================
+target_compile_options(cbounded PRIVATE
+  -fno-exceptions         # any try/catch/throw is a compile error (LLVM does the same)
+
+  -Wall -Wextra -Wpedantic
+  -Wshadow                # inner variable hides an outer one
+  -Wconversion            # implicit lossy conversions
+  -Wsign-conversion       # implicit signed <-> unsigned
+  -Wold-style-cast        # C-style casts
+  -Wcast-qual             # casting away const
+  -Wcast-align            # casts that increase required alignment
+  -Wnon-virtual-dtor      # polymorphic class without a virtual destructor
+  -Woverloaded-virtual    # hiding a virtual instead of overriding it
+  -Wimplicit-fallthrough  # unannotated switch fallthrough
+  -Wformat=2              # unsafe printf-style formats
+  -Wnull-dereference
+  -Wconditional-uninitialized
+)

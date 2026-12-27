@@ -1,5 +1,5 @@
-#ifndef CBOUNDED_LOAD_FILE_H
-#define CBOUNDED_LOAD_FILE_H
+#ifndef CBOUNDED_LOAD_FILE_HPP
+#define CBOUNDED_LOAD_FILE_HPP
 
 #include <llvm/ADT/SmallString.h>
 #include <llvm/IR/LLVMContext.h>

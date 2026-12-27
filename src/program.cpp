@@ -13,7 +13,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -41,7 +40,7 @@ Program::Program(const std::string& build_path)
         std::unique_ptr<llvm::Module> file_module =
             load_file::load_llvm_ir_to_memory(ll_path.value(), *this->ctx);
 
-        std::error_code err = llvm::sys::fs::remove(ll_path.value());
+        auto _ = llvm::sys::fs::remove(ll_path.value());
 
         if (!file_module) {
             return;
@@ -73,7 +72,7 @@ Program& Program::operator=(Program&& other) noexcept
     return *this;
 }
 
-// ======================= Actual logics ============================
+// ======================== Utilities ===============================
 
 void Program::print() const noexcept
 {
