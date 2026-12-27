@@ -22,8 +22,6 @@ to take context into consideration.
 
 ## Method
 
-**Note:** integer overflows are ignored for now for v0.1.
-
 ### High level idea
 
 We consider each function to have its own precondition and postcondition.
