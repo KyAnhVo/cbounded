@@ -1,13 +1,16 @@
 #include "program.hpp"
 
 #include <llvm/ADT/SCCIterator.h>
+#include <llvm/ADT/SmallString.h>
 #include <llvm/Analysis/CallGraph.h>
 #include <llvm/IR/Argument.h>
+#include <llvm/IR/DebugInfoMetadata.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
 #include <llvm/Support/FileSystem.h>
+#include <llvm/Support/Path.h>
 #include <llvm/Support/raw_ostream.h>
 
 #include <memory>
@@ -18,10 +21,35 @@
 
 #include "load_file.hpp"
 
-// ================== Constructors / Destructors =====================
+using namespace program; // for convenience
+
+// ================================ Diagnostics ================================
+
+Diagnostic Diagnostic::from_instruction(const llvm::Instruction& inst,
+                                        DiagLevel level, std::string msg)
+{
+    const llvm::DILocation* loc = inst.getDebugLoc().get();
+    if (!loc) {
+        return Diagnostic{.path = llvm::SmallString<256>("<unknown>"),
+                          .line = 0,
+                          .column = 0,
+                          .severity = level,
+                          .msg = msg};
+    }
+
+    llvm::SmallString<256> path(loc->getFilename());
+    llvm::sys::path::make_absolute(loc->getDirectory(), path);
+    return Diagnostic{.path = path,
+                      .line = loc->getLine(),
+                      .column = loc->getColumn(),
+                      .severity = level,
+                      .msg = msg};
+}
+
+// ========================== Constructor/Destructor ===========================
 
 Program::Program(const std::string& build_path)
-    : ctx(std::make_unique<llvm::LLVMContext>()), module(nullptr)
+    : ctx(std::make_unique<llvm::LLVMContext>()), module(nullptr), summaries()
 {
     std::optional<std::vector<load_file::CompileEntry>> compile_entries =
         load_file::load_compilation_database(build_path);
@@ -58,7 +86,8 @@ Program::~Program()
 }
 
 Program::Program(Program&& other) noexcept
-    : ctx(std::move(other.ctx)), module(std::move(other.module))
+    : ctx(std::move(other.ctx)), module(std::move(other.module)),
+      summaries(std::move(other.summaries))
 {
 }
 
@@ -68,11 +97,12 @@ Program& Program::operator=(Program&& other) noexcept
         this->module.reset();
         this->module = std::move(other.module);
         this->ctx = std::move(other.ctx);
+        this->summaries = std::move(other.summaries);
     }
     return *this;
 }
 
-// ======================== Utilities ===============================
+// ================================== Utility ==================================
 
 void Program::print() const noexcept
 {

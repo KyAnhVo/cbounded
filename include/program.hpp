@@ -1,11 +1,47 @@
 #ifndef CBOUNDED_PROGRAM_HPP
 #define CBOUNDED_PROGRAM_HPP
 
+#include "model.hpp"
+#include <expected>
+#include <llvm/ADT/SmallString.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/Instruction.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <variant>
+
+namespace program {
+
+// =============================================================================
+// ================================ Diagnostics ================================
+// =============================================================================
+
+/** Diagnostic level */
+enum class DiagLevel { Info, Warning, Error };
+struct Diagnostic {
+
+    // ============================== Properties ===============================
+
+    llvm::SmallString<256> path;
+    std::uint32_t line = 0;
+    std::uint32_t column = 0;
+
+    DiagLevel severity;
+    std::string msg;
+
+    // ================================ Methods ================================
+
+    static Diagnostic from_instruction(const llvm::Instruction&, DiagLevel,
+                                       std::string);
+};
+
+// =============================================================================
+// ================================== Program ==================================
+// =============================================================================
 
 /**
  * Represents a program's module, consists of all the c files of the program.
@@ -15,6 +51,9 @@
  * @Note: Only movable, non-copyable
  */
 class Program {
+    using AnalysisResult =
+        std::expected<std::monostate, std::vector<Diagnostic>>;
+
     /*
      * The context lives on the heap so its address never changes: the module
      * (and every Type*, Function*, ... inside it) points into it, so moving
@@ -27,8 +66,11 @@ class Program {
     std::unique_ptr<llvm::LLVMContext> ctx;
     std::unique_ptr<llvm::Module> module;
 
+    /** Function summary storage */
+    std::unordered_map<const llvm::Function*, model::FunctionSummary> summaries;
+
   public:
-    // ================== Constructors / Destructors =====================
+    // ====================== "Constructor / Destructor" =======================
 
     Program() = delete;
     Program(const Program& other) = delete;
@@ -46,16 +88,27 @@ class Program {
     Program(Program&& other) noexcept;
     Program& operator=(Program&& other) noexcept;
 
-    // ====================== conversion operators ======================
+    // ============================== Conversions ==============================
 
     explicit operator bool() const noexcept
     {
         return this->module != nullptr;
     }
 
-    // ======================= Actual logics ============================
+    // ============================= Actual logic ==============================
 
-    // ======================== Utilities ===============================
+  private:
+    /** Analyze the function based on other facts from other functions */
+    AnalysisResult analyze_function(const llvm::Function*) noexcept;
+
+    /** Analyze an SCC based on the facts of previous SCC's */
+    AnalysisResult analyze_scc(const std::vector<llvm::Function*>&) noexcept;
+
+  public:
+    /** Analyze the whole program */
+    AnalysisResult analyze_program() noexcept;
+
+    // ================================ Utility ================================
 
     /**
      * Print the whole linked module as textual LLVM IR to stdout. Prints a
@@ -65,5 +118,6 @@ class Program {
 
     void print_scc() const noexcept;
 };
+} // namespace program
 
 #endif

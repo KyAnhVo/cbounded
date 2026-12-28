@@ -60,6 +60,7 @@ target_compile_options(cbounded PRIVATE
   -fno-exceptions         # any try/catch/throw is a compile error (LLVM does the same)
 
   -Wall -Wextra -Wpedantic
+  -Werror=return-type     # non-void function that can end without returning
   -Wshadow                # inner variable hides an outer one
   -Wconversion            # implicit lossy conversions
   -Wsign-conversion       # implicit signed <-> unsigned
