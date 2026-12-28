@@ -54,7 +54,7 @@ link_modules(std::vector<std::unique_ptr<llvm::Module>>&& modules,
  * Perform mem2reg (turn to ssa) on an llvm module. Returns nullptr
  * if the passed in module is a null ptr.
  */
-std::unique_ptr<llvm::Module> mem2reg(std::unique_ptr<llvm::Module>) noexcept;
+std::unique_ptr<llvm::Module> normalize(std::unique_ptr<llvm::Module>) noexcept;
 } // namespace load_file
 
 #endif

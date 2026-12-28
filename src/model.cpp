@@ -4,6 +4,8 @@
 #include <optional>
 #include <ranges>
 
+// ============================================================================
+
 using namespace model;
 
 bool LinearExpr::is_constant() const noexcept
@@ -97,3 +99,5 @@ std::optional<LinearExpr> LinearExpr::substitue(
     }
     return res;
 }
+
+// ============================================================================

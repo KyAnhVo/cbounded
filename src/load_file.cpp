@@ -15,6 +15,7 @@
 #include <llvm/Support/Path.h>
 #include <llvm/Support/Program.h>
 #include <llvm/Support/SourceMgr.h>
+#include <llvm/Transforms/Scalar/SCCP.h>
 #include <llvm/Transforms/Utils/Mem2Reg.h>
 
 #include <cstddef>
@@ -264,7 +265,7 @@ load_file::load_llvm_ir_to_memory(const std::string& llvm_ir_file,
 // ==================================================================
 
 std::unique_ptr<llvm::Module>
-load_file::mem2reg(std::unique_ptr<llvm::Module> module) noexcept
+load_file::normalize(std::unique_ptr<llvm::Module> module) noexcept
 {
     if (!module) {
         return std::nullptr_t();
@@ -283,7 +284,8 @@ load_file::mem2reg(std::unique_ptr<llvm::Module> module) noexcept
     PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
 
     llvm::FunctionPassManager FPM;
-    FPM.addPass(llvm::PromotePass());
+    FPM.addPass(llvm::PromotePass()); // promote to ssa
+    FPM.addPass(llvm::SCCPPass());    // constant propagation
 
     llvm::ModulePassManager MPM;
     MPM.addPass(llvm::createModuleToFunctionPassAdaptor(std::move(FPM)));

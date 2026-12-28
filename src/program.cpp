@@ -48,7 +48,7 @@ Program::Program(const std::string& build_path)
         modules.push_back(std::move(file_module));
     }
 
-    this->module = load_file::mem2reg(
+    this->module = load_file::normalize(
         load_file::link_modules(std::move(modules), *this->ctx));
 }
 
