@@ -3,6 +3,7 @@
 
 #include "model.hpp"
 #include <expected>
+#include <llvm/ADT/STLFunctionalExtras.h>
 #include <llvm/ADT/SmallString.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/Instruction.h>
@@ -116,7 +117,21 @@ class Program {
      */
     void print() const noexcept;
 
+    /**
+     * Print, for each scc, its functions and arguments
+     */
     void print_scc() const noexcept;
+
+    /**
+     * Pretty print function to llvm::outs() (usually stdout unless changed)
+     */
+    static void print_function(llvm::Function*);
+
+    /**
+     * Iterate and callback on functions that are not declarations in
+     * post order traversal (POT), i.e. callee before caller.
+     */
+    void iterate_functions_and_do(llvm::function_ref<void(llvm::Function*)>);
 };
 } // namespace program
 

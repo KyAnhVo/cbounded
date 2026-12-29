@@ -1,16 +1,20 @@
 #include "program.hpp"
 
+#include <llvm/ADT/PostOrderIterator.h>
 #include <llvm/ADT/SCCIterator.h>
 #include <llvm/ADT/SmallString.h>
 #include <llvm/Analysis/CallGraph.h>
 #include <llvm/IR/Argument.h>
+#include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/DebugInfoMetadata.h>
 #include <llvm/IR/Function.h>
+#include <llvm/IR/Instruction.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
 #include <llvm/Support/FileSystem.h>
 #include <llvm/Support/Path.h>
+#include <llvm/Support/WithColor.h>
 #include <llvm/Support/raw_ostream.h>
 
 #include <memory>
@@ -161,4 +165,59 @@ void Program::print_scc() const noexcept
     }
 
     out.flush();
+}
+
+void Program::print_function(llvm::Function* fn)
+{
+    std::string fn_str;
+    llvm::raw_string_ostream fn_rso(fn_str);
+    fn->printAsOperand(fn_rso);
+
+    llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE)
+        << "fn " << fn_str << "(";
+
+    bool first = true;
+    for (auto& arg : fn->args()) {
+        llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE)
+            << (first ? "" : ", ");
+        llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE)
+            << arg.getName() << ": " << *arg.getType();
+        first = false;
+    }
+
+    llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE) << "):\n";
+
+    std::string sep = "    ";
+    for (llvm::BasicBlock& block : *fn) {
+        std::string label_str;
+        llvm::raw_string_ostream label_rso(label_str);
+        block.printAsOperand(label_rso, false);
+        llvm::WithColor(llvm::outs(), llvm::raw_ostream::GREEN)
+            << sep << label_str << ":\n";
+
+        for (llvm::Instruction& instr : block) {
+            std::string instr_str;
+            llvm::raw_string_ostream instr_rso(instr_str);
+            instr.print(instr_rso);
+            llvm::WithColor(llvm::outs(), llvm::raw_ostream::WHITE)
+                << sep << sep << instr_str << '\n';
+        }
+    }
+}
+
+void Program::iterate_functions_and_do(
+    llvm::function_ref<void(llvm::Function*)> callback)
+{
+    if (!this->module) {
+        return;
+    }
+    llvm::CallGraph call_graph(*this->module);
+    llvm::PostOrderTraversal<llvm::CallGraph*> rpot(&call_graph);
+    for (llvm::CallGraphNode* node : rpot) {
+        llvm::Function* f = node->getFunction();
+        if (!f || f->isDeclaration()) {
+            continue;
+        }
+        callback(f);
+    }
 }
