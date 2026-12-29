@@ -61,7 +61,8 @@ load_file::load_compilation_database(const std::string& path) noexcept
     if (!compilation_database_path_optional) {
         return std::nullopt;
     }
-    std::string compilation_database_path = *compilation_database_path_optional;
+    const std::string& compilation_database_path =
+        *compilation_database_path_optional;
 
     // Parse the compile commands, POSIX only (no Windows, thanks)
     std::string err;
@@ -91,11 +92,12 @@ load_file::load_compilation_database(const std::string& path) noexcept
 
         // Add the entry in the return vector and the seen set
         seen_files.insert(abs.str().str());
-        compile_entries.push_back({c.Directory, c.Filename, c.CommandLine});
+        compile_entries.push_back(
+            {.dir = c.Directory, .file = c.Filename, .args = c.CommandLine});
     }
 
-    return compile_entries.size() > 0 ? std::optional(compile_entries)
-                                      : std::nullopt;
+    return !compile_entries.empty() ? std::optional(compile_entries)
+                                    : std::nullopt;
 }
 
 // ==================================================================
@@ -201,15 +203,15 @@ load_file::c_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
         "-Xclang", "-disable-O0-optnone", "-g",
         "-w",      "-Qunused-arguments",  "-fno-discard-value-names"};
     for (auto& a : appended) {
-        flags.push_back(a);
+        flags.emplace_back(a);
     }
 
     // Working directory
     std::string working_directory_flag = "-working-directory=" + entry.dir;
-    flags.push_back(working_directory_flag);
+    flags.emplace_back(working_directory_flag);
 
     // Output file is the temp file
-    flags.push_back("-o");
+    flags.emplace_back("-o");
     flags.push_back(path_to_file.str());
 
     // ==================== Call the function then return ======================
@@ -236,7 +238,7 @@ load_file::c_to_llvm_ir(const load_file::CompileEntry& entry) noexcept
 // ==================================================================
 
 std::unique_ptr<llvm::Module>
-load_file::link_modules(std::vector<std::unique_ptr<llvm::Module>>&& modules,
+load_file::link_modules(std::vector<std::unique_ptr<llvm::Module>>& modules,
                         llvm::LLVMContext& ctx) noexcept
 {
     std::unique_ptr<llvm::Module> linked_module =

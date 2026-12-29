@@ -20,6 +20,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -53,7 +54,7 @@ Diagnostic Diagnostic::from_instruction(const llvm::Instruction& inst,
 // ========================== Constructor/Destructor ===========================
 
 Program::Program(const std::string& build_path)
-    : ctx(std::make_unique<llvm::LLVMContext>()), module(nullptr), summaries()
+    : ctx(std::make_unique<llvm::LLVMContext>()), module(nullptr)
 {
     std::optional<std::vector<load_file::CompileEntry>> compile_entries =
         load_file::load_compilation_database(build_path);
@@ -72,7 +73,7 @@ Program::Program(const std::string& build_path)
         std::unique_ptr<llvm::Module> file_module =
             load_file::load_llvm_ir_to_memory(ll_path.value(), *this->ctx);
 
-        auto _ = llvm::sys::fs::remove(ll_path.value());
+        std::ignore = llvm::sys::fs::remove(ll_path.value());
 
         if (!file_module) {
             return;
@@ -80,8 +81,8 @@ Program::Program(const std::string& build_path)
         modules.push_back(std::move(file_module));
     }
 
-    this->module = load_file::normalize(
-        load_file::link_modules(std::move(modules), *this->ctx));
+    this->module =
+        load_file::normalize(load_file::link_modules(modules, *this->ctx));
 }
 
 Program::~Program()

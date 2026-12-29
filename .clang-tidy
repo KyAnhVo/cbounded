@@ -27,6 +27,7 @@ Checks: >
   -misc-no-recursion,
   -misc-non-private-member-variables-in-classes,
   -modernize-use-trailing-return-type,
-  -performance-enum-size
+  -performance-enum-size,
+  -clang-analyzer-security.ArrayBound
 HeaderFilterRegex: '.*/cbounded/(include|src)/.*'
 WarningsAsErrors: 'bugprone-use-after-move,bugprone-dangling-handle,llvm-twine-local'

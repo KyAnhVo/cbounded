@@ -47,7 +47,7 @@ load_llvm_ir_to_memory(const std::string& llvm_ir_file,
  * linked module
  */
 std::unique_ptr<llvm::Module>
-link_modules(std::vector<std::unique_ptr<llvm::Module>>&& modules,
+link_modules(std::vector<std::unique_ptr<llvm::Module>>& modules,
              llvm::LLVMContext& ctx) noexcept;
 
 /**
