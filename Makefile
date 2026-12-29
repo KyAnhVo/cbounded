@@ -1,4 +1,4 @@
-.PHONY: build-test tidy tidy-fix
+.PHONY: build-test run tidy tidy-fix
 
 # Build a project in test_targets/, e.g. make build-test TEST=cyclic_test
 # Available tests are:
@@ -22,3 +22,23 @@ tidy-fix:
 	@test -f build/compile_commands.json || { echo "No compilation database, run: cmake -B build"; exit 1; }
 	clang-tidy --quiet --fix --format-style=file -p build src/*.cpp
 	clang-format -i src/*.cpp include/*.hpp
+
+# Build cbounded and run it on a project, e.g. make run test_targets/minitmpl
+# The project needs a compile_commands.json, in <dir> or <dir>/build.
+# The words after `run` are taken as the directory, not as more targets.
+ifeq (run,$(firstword $(MAKECMDGOALS)))
+DIR := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+ifneq (,$(DIR))
+.PHONY: $(DIR)
+$(DIR): ; @:
+endif
+endif
+
+# --fresh forces a full rebuild, so only use it if the normal configure fails.
+# Only stdout is hidden: warnings and errors go to stderr and still show.
+run:
+	@test -n "$(DIR)" || { echo "Usage: make run <dir>"; exit 1; }
+	@test -d "$(DIR)" || { echo "No such directory: $(DIR)"; exit 1; }
+	@cmake -B build > /dev/null || cmake --fresh -B build > /dev/null
+	@cmake --build build > /dev/null
+	@./build/cbounded "$(DIR)"
