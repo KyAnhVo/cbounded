@@ -9,7 +9,7 @@ int main(int argc, char* argv[])
 {
     // Get the dir name
     if (argc < 2) {
-        std::cerr << "Usage: cbounded [build_dir]" << std::endl;
+        std::cerr << "Usage: cbounded [build_dir]\n";
         exit(1);
     }
     std::string build_dir = argv[1];
@@ -23,8 +23,8 @@ int main(int argc, char* argv[])
     llvm::outs() << "=================================" << "Functions "
                  << "=================================" << "\n\n";
 
-    program.iterate_functions_and_do([&program](llvm::Function* f) {
-        program.print_function(f);
+    program.iterate_functions_and_do([](llvm::Function* f) {
+        program::Program::print_function(f);
         llvm::outs() << "\n";
     });
     return 0;

@@ -34,7 +34,7 @@ struct LinearExpr {
     std::int64_t constant = 0;
 
     /** checks if a LinearExpr is a constant */
-    bool is_constant() const noexcept;
+    [[nodiscard]] bool is_constant() const noexcept;
 
     /** Add two linear expressions together */
     LinearExpr operator+(const LinearExpr&) const noexcept;
@@ -49,7 +49,7 @@ struct LinearExpr {
     LinearExpr operator*(const std::int64_t) const noexcept;
 
     /** Substitute each linear expr into its keyed symbol */
-    std::optional<LinearExpr>
+    [[nodiscard]] std::optional<LinearExpr>
     substitue(const std::map<Symbol, LinearExpr>&) const noexcept;
 
     /** Mostly for worklist checking */

@@ -38,7 +38,7 @@ Diagnostic Diagnostic::from_instruction(const llvm::Instruction& inst,
                           .line = 0,
                           .column = 0,
                           .severity = level,
-                          .msg = msg};
+                          .msg = std::move(msg)};
     }
 
     llvm::SmallString<256> path(loc->getFilename());
@@ -47,7 +47,7 @@ Diagnostic Diagnostic::from_instruction(const llvm::Instruction& inst,
                       .line = loc->getLine(),
                       .column = loc->getColumn(),
                       .severity = level,
-                      .msg = msg};
+                      .msg = std::move(msg)};
 }
 
 // ========================== Constructor/Destructor ===========================
