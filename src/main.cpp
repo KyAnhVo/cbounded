@@ -23,7 +23,7 @@ int main(int argc, char* argv[])
     llvm::outs() << "=================================" << "Functions "
                  << "=================================" << "\n\n";
 
-    program.iterate_functions_and_do([](llvm::Function* f) {
+    program.visit_functions_pot([](llvm::Function* f) {
         program::Program::print_function(f);
         llvm::outs() << "\n";
     });

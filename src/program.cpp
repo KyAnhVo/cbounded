@@ -168,7 +168,7 @@ void Program::print_scc() const noexcept
     out.flush();
 }
 
-void Program::print_function(llvm::Function* fn)
+void Program::print_function(llvm::Function* fn) noexcept
 {
     std::string fn_str;
     llvm::raw_string_ostream fn_rso(fn_str);
@@ -206,8 +206,8 @@ void Program::print_function(llvm::Function* fn)
     }
 }
 
-void Program::iterate_functions_and_do(
-    llvm::function_ref<void(llvm::Function*)> callback)
+void Program::visit_functions_pot(
+    llvm::function_ref<void(llvm::Function*)> callback) const noexcept
 {
     if (!this->module) {
         return;

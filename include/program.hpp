@@ -125,13 +125,21 @@ class Program {
     /**
      * Pretty print function to llvm::outs() (usually stdout unless changed)
      */
-    static void print_function(llvm::Function*);
+    static void print_function(llvm::Function*) noexcept;
 
     /**
-     * Iterate and callback on functions that are not declarations in
-     * post order traversal (POT), i.e. callee before caller.
+     * @brief Iterate and callback on functions that are not declarations in
+     * post order traversal (POT).
+     *
+     * Calling in POT means callee before caller. For example, in the following
+     * code, `callback(f)` is ran before `callback(g)`
+     * ```c
+     * int f(unsigned int x) { return (x == 0 || x == 1) : 1 ? f(x - 1); }
+     * int g(unsigned int x, unsigned int y) { return f(x) + f(y); }
+     * ```
      */
-    void iterate_functions_and_do(llvm::function_ref<void(llvm::Function*)>);
+    void visit_functions_pot(
+        llvm::function_ref<void(llvm::Function*)>) const noexcept;
 };
 } // namespace program
 
