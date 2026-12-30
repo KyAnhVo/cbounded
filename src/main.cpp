@@ -17,13 +17,17 @@ int main(int argc, char* argv[])
 
     llvm::outs() << "===================================" << " SCC's "
                  << "===================================" << "\n\n";
-    program.print_scc();
+
+    program.visit_sccs([&program](std::vector<llvm::Function*> fns) {
+        program.print_scc(fns);
+        llvm::outs() << "\n";
+    });
 
     llvm::outs() << "\n\n";
     llvm::outs() << "=================================" << "Functions "
                  << "=================================" << "\n\n";
 
-    program.visit_functions_pot([](llvm::Function* f) {
+    program.visit_functions([](llvm::Function* f) {
         program::Program::print_function(f);
         llvm::outs() << "\n";
     });

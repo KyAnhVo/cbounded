@@ -30,25 +30,25 @@ using namespace program; // for convenience
 
 // ================================ Diagnostics ================================
 
-Diagnostic Diagnostic::from_instruction(const llvm::Instruction& inst,
-                                        DiagLevel level, std::string msg)
+Diagnosis Diagnosis::from_instruction(const llvm::Instruction& inst,
+                                      DiagLevel level, std::string msg)
 {
     const llvm::DILocation* loc = inst.getDebugLoc().get();
     if (!loc) {
-        return Diagnostic{.path = llvm::SmallString<256>("<unknown>"),
-                          .line = 0,
-                          .column = 0,
-                          .severity = level,
-                          .msg = std::move(msg)};
+        return Diagnosis{.path = llvm::SmallString<256>("<unknown>"),
+                         .line = 0,
+                         .column = 0,
+                         .severity = level,
+                         .msg = std::move(msg)};
     }
 
     llvm::SmallString<256> path(loc->getFilename());
     llvm::sys::path::make_absolute(loc->getDirectory(), path);
-    return Diagnostic{.path = path,
-                      .line = loc->getLine(),
-                      .column = loc->getColumn(),
-                      .severity = level,
-                      .msg = std::move(msg)};
+    return Diagnosis{.path = path,
+                     .line = loc->getLine(),
+                     .column = loc->getColumn(),
+                     .severity = level,
+                     .msg = std::move(msg)};
 }
 
 // ========================== Constructor/Destructor ===========================
@@ -107,6 +107,37 @@ Program& Program::operator=(Program&& other) noexcept
     return *this;
 }
 
+// =============================== Actual Logic ================================
+
+Program::AnalysisResult
+Program::analyze_function(const llvm::Function*) noexcept
+{
+    Program::AnalysisResult diags;
+
+    // TODO: implement function analysis
+
+    return diags;
+}
+
+Program::AnalysisResult
+Program::analyze_scc(const std::vector<llvm::Function*>&) noexcept
+{
+    Program::AnalysisResult diags;
+
+    // TODO: implement scc analysis
+
+    return diags;
+}
+
+Program::AnalysisResult Program::analyze_program() noexcept
+{
+    Program::AnalysisResult diags;
+
+    // TODO: implement program analysis
+
+    return diags;
+}
+
 // ================================== Utility ==================================
 
 void Program::print() const noexcept
@@ -119,53 +150,34 @@ void Program::print() const noexcept
     llvm::outs().flush();
 }
 
-void Program::print_scc() const noexcept
+void Program::print_scc(std::vector<llvm::Function*>& fns) const noexcept
 {
-    if (!this->module) {
+    static unsigned index = 0;
+
+    if (fns.empty()) {
         return;
     }
-
     llvm::raw_ostream& out = llvm::outs();
-    llvm::CallGraph call_graph(*this->module);
-    unsigned index = 0;
 
-    for (auto it = llvm::scc_begin(&call_graph); !it.isAtEnd(); ++it) {
-        // Collect defined functions first, so we know which one is last
-        std::vector<llvm::Function*> fns;
-        for (llvm::CallGraphNode* node : *it) {
-            llvm::Function* fn = node->getFunction();
-            if (fn && !fn->isDeclaration()) {
-                fns.push_back(fn);
-            }
-        }
-        if (fns.empty()) {
-            continue;
-        }
+    out << "SCC " << index++ << (fns.size() > 1 ? " (recursive)" : "") << "\n";
 
-        out << "SCC " << index++ << (it.hasCycle() ? " (recursive)" : "")
-            << "\n";
+    for (llvm::Function* fn : fns) {
+        const bool last_fn = fn == fns.back(); // equivalent ptrs
 
-        for (llvm::Function* fn : fns) {
-            const bool last_fn = fn == fns.back(); // equivalent ptrs
-
-            out << (last_fn ? "└── " : "├── ") << "fn " << fn->getName();
-            if (!fn->getReturnType()->isVoidTy()) {
-                out << " -> " << *fn->getReturnType();
-            }
-            out << "\n";
-
-            for (llvm::Argument& arg : fn->args()) {
-                const bool last_arg = arg.getArgNo() + 1 == fn->arg_size();
-
-                out << (last_fn ? "    " : "│   ")
-                    << (last_arg ? "└── " : "├── ") << arg.getName() << ": "
-                    << *arg.getType() << "\n";
-            }
+        out << (last_fn ? "└── " : "├── ") << "fn " << fn->getName();
+        if (!fn->getReturnType()->isVoidTy()) {
+            out << " -> " << *fn->getReturnType();
         }
         out << "\n";
-    }
 
-    out.flush();
+        for (llvm::Argument& arg : fn->args()) {
+            const bool last_arg = arg.getArgNo() + 1 == fn->arg_size();
+
+            out << (last_fn ? "    " : "│   ") << (last_arg ? "└── " : "├── ")
+                << arg.getName() << ": " << *arg.getType() << "\n";
+        }
+    }
+    out << "\n";
 }
 
 void Program::print_function(llvm::Function* fn) noexcept
@@ -206,7 +218,7 @@ void Program::print_function(llvm::Function* fn) noexcept
     }
 }
 
-void Program::visit_functions_pot(
+void Program::visit_functions(
     llvm::function_ref<void(llvm::Function*)> callback) const noexcept
 {
     if (!this->module) {
@@ -220,5 +232,29 @@ void Program::visit_functions_pot(
             continue;
         }
         callback(f);
+    }
+}
+
+void Program::visit_sccs(
+    llvm::function_ref<void(std::vector<llvm::Function*>&)> callback) noexcept
+{
+    if (!this->module) {
+        return;
+    }
+    llvm::CallGraph call_graph(*this->module);
+
+    for (auto it = llvm::scc_begin(&call_graph); !it.isAtEnd(); ++it) {
+        // Collect defined functions first, so we know which one is last
+        std::vector<llvm::Function*> fns;
+        for (llvm::CallGraphNode* node : *it) {
+            llvm::Function* fn = node->getFunction();
+            if (fn && !fn->isDeclaration()) {
+                fns.push_back(fn);
+            }
+        }
+        if (fns.empty()) {
+            continue;
+        }
+        callback(fns);
     }
 }

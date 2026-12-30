@@ -2,7 +2,6 @@
 #define CBOUNDED_PROGRAM_HPP
 
 #include "model.hpp"
-#include <expected>
 #include <llvm/ADT/STLFunctionalExtras.h>
 #include <llvm/ADT/SmallString.h>
 #include <llvm/IR/Function.h>
@@ -13,17 +12,14 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
-#include <variant>
 
 namespace program {
 
-// =============================================================================
 // ================================ Diagnostics ================================
-// =============================================================================
 
 /** Diagnostic level */
 enum class DiagLevel { Info, Warning, Error };
-struct Diagnostic {
+struct Diagnosis {
 
     // ============================== Properties ===============================
 
@@ -36,13 +32,11 @@ struct Diagnostic {
 
     // ================================ Methods ================================
 
-    static Diagnostic from_instruction(const llvm::Instruction&, DiagLevel,
-                                       std::string);
+    static Diagnosis from_instruction(const llvm::Instruction&, DiagLevel,
+                                      std::string);
 };
 
-// =============================================================================
 // ================================== Program ==================================
-// =============================================================================
 
 /**
  * Represents a program's module, consists of all the c files of the program.
@@ -52,8 +46,7 @@ struct Diagnostic {
  * @Note: Only movable, non-copyable
  */
 class Program {
-    using AnalysisResult =
-        std::expected<std::monostate, std::vector<Diagnostic>>;
+    using AnalysisResult = std::vector<Diagnosis>;
 
     /*
      * The context lives on the heap so its address never changes: the module
@@ -81,12 +74,19 @@ class Program {
      * Construct via a build path (see load_file::load_compilation_database
      * for where compile_commands.json is searched)
      *
-     * @Note If construction fails, the object converts to false.
+     * @note If construction fails, the object converts to false and can be
+     * checked via
+     * ```c
+     * Program program(path);
+     * if (!program) { error_handling(); }
+     * ```
      */
     explicit Program(const std::string& build_path);
 
     ~Program();
+
     Program(Program&& other) noexcept;
+
     Program& operator=(Program&& other) noexcept;
 
     // ============================== Conversions ==============================
@@ -120,7 +120,7 @@ class Program {
     /**
      * Print, for each scc, its functions and arguments
      */
-    void print_scc() const noexcept;
+    void print_scc(std::vector<llvm::Function*>& fns) const noexcept;
 
     /**
      * Pretty print function to llvm::outs() (usually stdout unless changed)
@@ -128,18 +128,26 @@ class Program {
     static void print_function(llvm::Function*) noexcept;
 
     /**
-     * @brief Iterate and callback on functions that are not declarations in
-     * post order traversal (POT).
+     * @brief Iterate and call callback on functions in post order.
      *
-     * Calling in POT means callee before caller. For example, in the following
-     * code, `callback(f)` is ran before `callback(g)`
+     * @param[in] callback The function to be called
+     *
+     * @note Calling in POT means callee before caller. For example, in the
+     * following code, `callback(f)` is ran before `callback(g)`
      * ```c
      * int f(unsigned int x) { return (x == 0 || x == 1) : 1 ? f(x - 1); }
      * int g(unsigned int x, unsigned int y) { return f(x) + f(y); }
      * ```
      */
-    void visit_functions_pot(
+    void visit_functions(
         llvm::function_ref<void(llvm::Function*)>) const noexcept;
+
+    /**
+     * @brief Iterate and call callback on the scc's in reverse topological
+     * ordering (callees called before callers)
+     */
+    void visit_sccs(
+        llvm::function_ref<void(std::vector<llvm::Function*>&)>) noexcept;
 };
 } // namespace program
 
