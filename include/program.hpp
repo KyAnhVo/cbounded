@@ -46,12 +46,11 @@ struct Diagnosis {
  * @Note: Only movable, non-copyable
  */
 class Program {
-    using AnalysisResult = std::vector<Diagnosis>;
 
     /*
      * The context lives on the heap so its address never changes: the module
      * (and every Type*, Function*, ... inside it) points into it, so moving
-     * an Program must not move the context itself.
+     * a Program must not move the context itself.
      *
      * The context must outlive the module: destroying a context that still
      * has modules crashes. The destructor and move assignment enforce that
@@ -98,6 +97,11 @@ class Program {
 
     // ============================= Actual logic ==============================
 
+    using AnalysisResult = std::vector<Diagnosis>;
+
+    /** Analyze the whole program */
+    AnalysisResult analyze_program() noexcept;
+
   private:
     /** Analyze the function based on other facts from other functions */
     AnalysisResult analyze_function(const llvm::Function*) noexcept;
@@ -106,9 +110,6 @@ class Program {
     AnalysisResult analyze_scc(const std::vector<llvm::Function*>&) noexcept;
 
   public:
-    /** Analyze the whole program */
-    AnalysisResult analyze_program() noexcept;
-
     // ================================ Utility ================================
 
     /**
@@ -140,14 +141,14 @@ class Program {
      * ```
      */
     void visit_functions(
-        llvm::function_ref<void(llvm::Function*)>) const noexcept;
+        llvm::function_ref<void(const llvm::Function*)>) const noexcept;
 
     /**
      * @brief Iterate and call callback on the scc's in reverse topological
      * ordering (callees called before callers)
      */
     void visit_sccs(
-        llvm::function_ref<void(std::vector<llvm::Function*>&)>) noexcept;
+        llvm::function_ref<void(std::vector<llvm::Function*>&)>) const noexcept;
 };
 } // namespace program
 

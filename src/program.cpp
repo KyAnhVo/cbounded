@@ -1,5 +1,6 @@
 #include "program.hpp"
 
+#include <iterator>
 #include <llvm/ADT/PostOrderIterator.h>
 #include <llvm/ADT/SCCIterator.h>
 #include <llvm/ADT/SmallString.h>
@@ -133,7 +134,11 @@ Program::AnalysisResult Program::analyze_program() noexcept
 {
     Program::AnalysisResult diags;
 
-    // TODO: implement program analysis
+    this->visit_sccs([this, &diags](std::vector<llvm::Function*>& scc) {
+        Program::AnalysisResult scc_result = this->analyze_scc(scc);
+        diags.insert(diags.end(), std::make_move_iterator(scc_result.begin()),
+                     std::make_move_iterator(scc_result.end()));
+    });
 
     return diags;
 }
@@ -219,7 +224,7 @@ void Program::print_function(llvm::Function* fn) noexcept
 }
 
 void Program::visit_functions(
-    llvm::function_ref<void(llvm::Function*)> callback) const noexcept
+    llvm::function_ref<void(const llvm::Function*)> callback) const noexcept
 {
     if (!this->module) {
         return;
@@ -235,8 +240,8 @@ void Program::visit_functions(
     }
 }
 
-void Program::visit_sccs(
-    llvm::function_ref<void(std::vector<llvm::Function*>&)> callback) noexcept
+void Program::visit_sccs(llvm::function_ref<void(std::vector<llvm::Function*>&)>
+                             callback) const noexcept
 {
     if (!this->module) {
         return;
