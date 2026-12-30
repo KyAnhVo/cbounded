@@ -18,7 +18,7 @@ int main(int argc, char* argv[])
     llvm::outs() << "===================================" << " SCC's "
                  << "===================================" << "\n\n";
 
-    program.visit_sccs([&program](std::vector<llvm::Function*> fns) {
+    program.visit_sccs([&program](const std::vector<llvm::Function*>& fns) {
         program.print_scc(fns);
         llvm::outs() << "\n";
     });
@@ -27,7 +27,7 @@ int main(int argc, char* argv[])
     llvm::outs() << "=================================" << "Functions "
                  << "=================================" << "\n\n";
 
-    program.visit_functions([](llvm::Function* f) {
+    program.visit_functions([](const llvm::Function* f) {
         program::Program::print_function(f);
         llvm::outs() << "\n";
     });

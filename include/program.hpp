@@ -121,12 +121,12 @@ class Program {
     /**
      * Print, for each scc, its functions and arguments
      */
-    void print_scc(std::vector<llvm::Function*>& fns) const noexcept;
+    void print_scc(const std::vector<llvm::Function*>& fns) const noexcept;
 
     /**
      * Pretty print function to llvm::outs() (usually stdout unless changed)
      */
-    static void print_function(llvm::Function*) noexcept;
+    static void print_function(const llvm::Function*) noexcept;
 
     /**
      * @brief Iterate and call callback on functions in post order.
@@ -141,14 +141,14 @@ class Program {
      * ```
      */
     void visit_functions(
-        llvm::function_ref<void(const llvm::Function*)>) const noexcept;
+        llvm::function_ref<void(const llvm::Function*)>) noexcept;
 
     /**
      * @brief Iterate and call callback on the scc's in reverse topological
      * ordering (callees called before callers)
      */
     void visit_sccs(
-        llvm::function_ref<void(std::vector<llvm::Function*>&)>) const noexcept;
+        llvm::function_ref<void(std::vector<llvm::Function*>&)>) noexcept;
 };
 } // namespace program
 

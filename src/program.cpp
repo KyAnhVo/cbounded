@@ -155,7 +155,7 @@ void Program::print() const noexcept
     llvm::outs().flush();
 }
 
-void Program::print_scc(std::vector<llvm::Function*>& fns) const noexcept
+void Program::print_scc(const std::vector<llvm::Function*>& fns) const noexcept
 {
     static unsigned index = 0;
 
@@ -185,7 +185,7 @@ void Program::print_scc(std::vector<llvm::Function*>& fns) const noexcept
     out << "\n";
 }
 
-void Program::print_function(llvm::Function* fn) noexcept
+void Program::print_function(const llvm::Function* fn) noexcept
 {
     std::string fn_str;
     llvm::raw_string_ostream fn_rso(fn_str);
@@ -195,7 +195,7 @@ void Program::print_function(llvm::Function* fn) noexcept
         << "fn " << fn_str << "(";
 
     bool first = true;
-    for (auto& arg : fn->args()) {
+    for (const auto& arg : fn->args()) {
         llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE)
             << (first ? "" : ", ");
         llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE)
@@ -206,14 +206,14 @@ void Program::print_function(llvm::Function* fn) noexcept
     llvm::WithColor(llvm::outs(), llvm::raw_ostream::BLUE) << "):\n";
 
     std::string sep = "    ";
-    for (llvm::BasicBlock& block : *fn) {
+    for (const llvm::BasicBlock& block : *fn) {
         std::string label_str;
         llvm::raw_string_ostream label_rso(label_str);
         block.printAsOperand(label_rso, false);
         llvm::WithColor(llvm::outs(), llvm::raw_ostream::GREEN)
             << sep << label_str << ":\n";
 
-        for (llvm::Instruction& instr : block) {
+        for (const llvm::Instruction& instr : block) {
             std::string instr_str;
             llvm::raw_string_ostream instr_rso(instr_str);
             instr.print(instr_rso);
@@ -224,7 +224,7 @@ void Program::print_function(llvm::Function* fn) noexcept
 }
 
 void Program::visit_functions(
-    llvm::function_ref<void(const llvm::Function*)> callback) const noexcept
+    llvm::function_ref<void(const llvm::Function*)> callback) noexcept
 {
     if (!this->module) {
         return;
@@ -240,8 +240,8 @@ void Program::visit_functions(
     }
 }
 
-void Program::visit_sccs(llvm::function_ref<void(std::vector<llvm::Function*>&)>
-                             callback) const noexcept
+void Program::visit_sccs(
+    llvm::function_ref<void(std::vector<llvm::Function*>&)> callback) noexcept
 {
     if (!this->module) {
         return;
